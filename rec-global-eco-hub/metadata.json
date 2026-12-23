@@ -1,0 +1,6 @@
+{
+  "name": "Rec Global Eco — MTC Grupa",
+  "description": "Platforma operacyjna floty mobilnej Rec Global Eco (MTC Grupa): interaktywna mapa live z telemetrią EMS i galerią prac, Marketplace materiałów budowlanych z kartami DPP oraz panele Administratora i Klienta.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

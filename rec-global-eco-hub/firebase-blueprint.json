@@ -1,0 +1,264 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Konto użytkownika Rec Global Eco z przypisaną rolą (Admin / Klient) oraz danymi firmowymi B2B.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "companyName": { "type": "string", "maxLength": 160 },
+        "nip": { "type": "string", "maxLength": 24 },
+        "phone": { "type": "string", "maxLength": 32 },
+        "role": { "type": "string", "enum": ["admin", "client"] },
+        "status": { "type": "string", "enum": ["active", "suspended"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "role", "status", "createdAt", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Zaufany rejestr administratorów systemu (Master RBAC).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "grantedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "grantedBy", "createdAt"]
+    },
+    "FleetUnit": {
+      "title": "FleetUnit",
+      "description": "Mobilna jednostka Rec Global Eco (Ford F-150 Lightning + przyczepa aluminiowa z OZE, LiFePO4, GAL Enegajzer, EMS).",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "minLength": 2, "maxLength": 24, "pattern": "^[A-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "vehicleModel": { "type": "string", "maxLength": 100 },
+        "trailerSpec": { "type": "string", "maxLength": 160 },
+        "status": { "type": "string", "enum": ["active", "transit", "charging", "standby", "maintenance"] },
+        "visibility": { "type": "string", "enum": ["public", "client", "internal"] },
+        "assignedClientId": { "type": "string", "maxLength": 128 },
+        "city": { "type": "string", "maxLength": 80 },
+        "region": { "type": "string", "maxLength": 80 },
+        "siteName": { "type": "string", "maxLength": 140 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "shiftMode": { "type": "string", "maxLength": 60 },
+        "shiftProgress": { "type": "number" },
+        "workStage": { "type": "string", "maxLength": 140 },
+        "operatorName": { "type": "string", "maxLength": 100 },
+        "batteryEvPct": { "type": "number" },
+        "batteryLifepo4Pct": { "type": "number" },
+        "batteryLifepo4Kwh": { "type": "number" },
+        "solarOutputKw": { "type": "number" },
+        "galLoadKw": { "type": "number" },
+        "emsNetKw": { "type": "number" },
+        "processedKgShift": { "type": "number" },
+        "producedUnitsShift": { "type": "number" },
+        "targetUnitsShift": { "type": "number" },
+        "currentMaterial": { "type": "string", "maxLength": 120 },
+        "galleryUrls": { "type": "array", "description": "Maksymalnie 6 ścieżek do zdjęć z prac jednostki." },
+        "lastTelemetryIso": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "code", "name", "vehicleModel", "trailerSpec", "status", "visibility",
+        "assignedClientId", "city", "region", "siteName", "lat", "lng",
+        "shiftMode", "shiftProgress", "workStage", "operatorName",
+        "batteryEvPct", "batteryLifepo4Pct", "batteryLifepo4Kwh",
+        "solarOutputKw", "galLoadKw", "emsNetKw", "processedKgShift",
+        "producedUnitsShift", "targetUnitsShift", "currentMaterial",
+        "galleryUrls", "lastTelemetryIso", "createdAt", "updatedAt"
+      ]
+    },
+    "WorkReport": {
+      "title": "WorkReport",
+      "description": "Zgłoszenie postępu, weryfikacja lub zatwierdzenie prac terenowych dla jednostki mobilnej.",
+      "type": "object",
+      "properties": {
+        "unitId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "unitCode": { "type": "string", "maxLength": 24 },
+        "authorId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "maxLength": 120 },
+        "authorRole": { "type": "string", "enum": ["admin", "client"] },
+        "reportType": { "type": "string", "enum": ["progress", "verification", "issue", "approval"] },
+        "title": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "reportedProgress": { "type": "number" },
+        "processedKg": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "reviewedBy": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "unitId", "unitCode", "authorId", "authorName", "authorRole",
+        "reportType", "title", "notes", "reportedProgress", "processedKg",
+        "status", "reviewedBy", "createdAt", "updatedAt"
+      ]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Produkt w Marketplace Rec Global Eco wraz z paszportem materiałowym (DPP).",
+      "type": "object",
+      "properties": {
+        "sku": { "type": "string", "minLength": 2, "maxLength": 36, "pattern": "^[A-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "category": {
+          "type": "string",
+          "enum": ["plyty-budowlane", "plyty-wykonczeniowe", "plyty-konstrukcyjne", "kostka", "prefabrykaty", "akcesoria"]
+        },
+        "equivalentOf": { "type": "string", "maxLength": 80 },
+        "summary": { "type": "string", "maxLength": 600 },
+        "priceNetPln": { "type": "number" },
+        "unit": { "type": "string", "enum": ["szt.", "m²", "paleta", "kpl.", "m³"] },
+        "unitsPerPallet": { "type": "number" },
+        "areaPerUnitM2": { "type": "number" },
+        "weightKg": { "type": "number" },
+        "stockQty": { "type": "number" },
+        "minOrderB2B": { "type": "number" },
+        "b2bDiscountPct": { "type": "number" },
+        "dimensions": { "type": "string", "maxLength": 80 },
+        "fireClass": { "type": "string", "maxLength": 32 },
+        "recycledContentPct": { "type": "number" },
+        "co2SavedKgPerUnit": { "type": "number" },
+        "dppCode": { "type": "string", "maxLength": 48 },
+        "dppBatch": { "type": "string", "maxLength": 48 },
+        "dppCert": { "type": "string", "maxLength": 120 },
+        "dppOriginUnit": { "type": "string", "maxLength": 40 },
+        "imageUrl": { "type": "string", "maxLength": 300 },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "sku", "name", "category", "equivalentOf", "summary", "priceNetPln",
+        "unit", "unitsPerPallet", "areaPerUnitM2", "weightKg", "stockQty",
+        "minOrderB2B", "b2bDiscountPct", "dimensions", "fireClass",
+        "recycledContentPct", "co2SavedKgPerUnit", "dppCode", "dppBatch",
+        "dppCert", "dppOriginUnit", "imageUrl", "isActive", "createdAt", "updatedAt"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Zamówienie B2B lub klienta indywidualnego z Marketplace.",
+      "type": "object",
+      "properties": {
+        "orderNumber": { "type": "string", "maxLength": 36 },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerType": { "type": "string", "enum": ["b2b", "client"] },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "customerEmail": { "type": "string", "format": "email", "maxLength": 200 },
+        "companyName": { "type": "string", "maxLength": 160 },
+        "nip": { "type": "string", "maxLength": 24 },
+        "deliveryAddress": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "deliveryCity": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "deliveryPostal": { "type": "string", "maxLength": 16 },
+        "notes": { "type": "string", "maxLength": 600 },
+        "itemsCount": { "type": "number" },
+        "subtotalNetPln": { "type": "number" },
+        "discountPln": { "type": "number" },
+        "vatPln": { "type": "number" },
+        "totalGrossPln": { "type": "number" },
+        "totalWeightKg": { "type": "number" },
+        "totalCo2SavedKg": { "type": "number" },
+        "status": {
+          "type": "string",
+          "enum": ["new", "confirmed", "in_production", "shipped", "delivered", "cancelled"]
+        },
+        "assignedUnitCode": { "type": "string", "maxLength": 24 },
+        "items": { "type": "array", "description": "Pozycje zamówienia (1-25 elementów)." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "orderNumber", "userId", "customerType", "customerName", "customerEmail",
+        "companyName", "nip", "deliveryAddress", "deliveryCity", "deliveryPostal",
+        "notes", "itemsCount", "subtotalNetPln", "discountPln", "vatPln",
+        "totalGrossPln", "totalWeightKg", "totalCo2SavedKg", "status",
+        "assignedUnitCode", "items", "createdAt", "updatedAt"
+      ]
+    },
+    "ApiConnector": {
+      "title": "ApiConnector",
+      "description": "Konfiguracja zewnętrznego źródła danych API (telemetria, harmonogram, status prac).",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "sourceType": { "type": "string", "enum": ["telemetry", "schedule", "work_status", "erp"] },
+        "endpointUrl": { "type": "string", "maxLength": 300 },
+        "authType": { "type": "string", "enum": ["none", "bearer_proxy", "api_key_proxy"] },
+        "authHeaderName": { "type": "string", "maxLength": 64 },
+        "mode": { "type": "string", "enum": ["demo", "live"] },
+        "pollIntervalSec": { "type": "number" },
+        "isEnabled": { "type": "boolean" },
+        "lastSyncIso": { "type": "string", "maxLength": 40 },
+        "lastSyncStatus": { "type": "string", "enum": ["ok", "demo", "error"] },
+        "lastSyncMessage": { "type": "string", "maxLength": 240 },
+        "mappingNotes": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "name", "sourceType", "endpointUrl", "authType", "authHeaderName",
+        "mode", "pollIntervalSec", "isEnabled", "lastSyncIso", "lastSyncStatus",
+        "lastSyncMessage", "mappingNotes", "createdAt", "updatedAt"
+      ]
+    },
+    "OperationalLog": {
+      "title": "OperationalLog",
+      "description": "Dziennik zdarzeń operacyjnych i audytowych floty, zamówień oraz API.",
+      "type": "object",
+      "properties": {
+        "actorId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorEmail": { "type": "string", "maxLength": 200 },
+        "actorRole": { "type": "string", "enum": ["admin", "client"] },
+        "category": { "type": "string", "enum": ["fleet", "marketplace", "order", "user", "api", "verification"] },
+        "action": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "details": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorId", "actorEmail", "actorRole", "category", "action", "targetId", "details", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Profile użytkowników (PII chronione: wyłącznie właściciel lub administrator)."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Rejestr uprawnień administratorów."
+    },
+    "/fleetUnits/{unitId}": {
+      "schema": { "$ref": "#/entities/FleetUnit" },
+      "description": "Aktywne jednostki mobilne Rec Global Eco widoczne na mapie live."
+    },
+    "/workReports/{reportId}": {
+      "schema": { "$ref": "#/entities/WorkReport" },
+      "description": "Zgłoszenia postępu prac terenowych i ich zatwierdzenia."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Katalog materiałów budowlanych i akcesoriów wraz z paszportami DPP."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Zamówienia B2B oraz klientów indywidualnych."
+    },
+    "/apiConnectors/{connectorId}": {
+      "schema": { "$ref": "#/entities/ApiConnector" },
+      "description": "Połączenia zewnętrznych źródeł danych / API telemetrii."
+    },
+    "/operationalLogs/{logId}": {
+      "schema": { "$ref": "#/entities/OperationalLog" },
+      "description": "Logi operacyjne systemu (dostęp wyłącznie dla administratora)."
+    }
+  }
+}

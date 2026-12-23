@@ -1,0 +1,68 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Archivo", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-canvas: #0B0D10;
+  --color-surface: #12161C;
+  --color-surface-elevated: #181D25;
+  --color-border-subtle: #252C37;
+  --color-border-strong: #343E4D;
+  --color-ink: #E6EBF1;
+  --color-ink-muted: #94A0B2;
+  --color-ink-dim: #667387;
+  --color-accent: #10B981;
+  --color-accent-hover: #059669;
+  --color-signal-amber: #F59E0B;
+  --color-signal-red: #EF4444;
+  --color-signal-blue: #38BDF8;
+}
+
+@layer base {
+  html {
+    background-color: #0B0D10;
+    color: #E6EBF1;
+    font-family: var(--font-sans);
+    letter-spacing: 0.005em;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Custom sleek dark scrollbars */
+  ::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #0B0D10;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #28303D;
+    border-radius: 4px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #3A4658;
+  }
+}
+
+/* Override default Google Maps info window styling if needed & focus outlines */
+:focus-visible {
+  outline: 2px solid #10B981;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

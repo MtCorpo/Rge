@@ -1,0 +1,474 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net — default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core reusable primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerified() && request.auth.token.email == 'rec.global2@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin()
+        || (isVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Entity validation blueprints (synchronized with firebase-blueprint.json)
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'role', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'companyName', 'nip', 'phone', 'role', 'status', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && (!('companyName' in data) || (data.companyName is string && data.companyName.size() <= 160))
+        && (!('nip' in data) || (data.nip is string && data.nip.size() <= 24))
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 32))
+        && data.role in ['admin', 'client']
+        && data.status in ['active', 'suspended']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['uid', 'email', 'grantedBy', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'grantedBy', 'createdAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.grantedBy is string && data.grantedBy.size() >= 1 && data.grantedBy.size() <= 128
+        && data.createdAt is timestamp;
+    }
+
+    function isValidFleetUnit(data) {
+      return data.keys().hasAll([
+          'code', 'name', 'vehicleModel', 'trailerSpec', 'status', 'visibility',
+          'assignedClientId', 'city', 'region', 'siteName', 'lat', 'lng',
+          'shiftMode', 'shiftProgress', 'workStage', 'operatorName',
+          'batteryEvPct', 'batteryLifepo4Pct', 'batteryLifepo4Kwh',
+          'solarOutputKw', 'galLoadKw', 'emsNetKw', 'processedKgShift',
+          'producedUnitsShift', 'targetUnitsShift', 'currentMaterial',
+          'galleryUrls', 'lastTelemetryIso', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'code', 'name', 'vehicleModel', 'trailerSpec', 'status', 'visibility',
+          'assignedClientId', 'city', 'region', 'siteName', 'lat', 'lng',
+          'shiftMode', 'shiftProgress', 'workStage', 'operatorName',
+          'batteryEvPct', 'batteryLifepo4Pct', 'batteryLifepo4Kwh',
+          'solarOutputKw', 'galLoadKw', 'emsNetKw', 'processedKgShift',
+          'producedUnitsShift', 'targetUnitsShift', 'currentMaterial',
+          'galleryUrls', 'lastTelemetryIso', 'createdAt', 'updatedAt'
+        ])
+        && data.code is string && data.code.size() >= 2 && data.code.size() <= 24 && data.code.matches('^[A-Z0-9_\\-]+$')
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && data.vehicleModel is string && data.vehicleModel.size() >= 1 && data.vehicleModel.size() <= 100
+        && data.trailerSpec is string && data.trailerSpec.size() >= 1 && data.trailerSpec.size() <= 160
+        && data.status in ['active', 'transit', 'charging', 'standby', 'maintenance']
+        && data.visibility in ['public', 'client', 'internal']
+        && data.assignedClientId is string && data.assignedClientId.size() <= 128
+        && data.city is string && data.city.size() >= 1 && data.city.size() <= 80
+        && data.region is string && data.region.size() >= 1 && data.region.size() <= 80
+        && data.siteName is string && data.siteName.size() >= 1 && data.siteName.size() <= 140
+        && data.lat is number && data.lat >= -90 && data.lat <= 90
+        && data.lng is number && data.lng >= -180 && data.lng <= 180
+        && data.shiftMode is string && data.shiftMode.size() >= 1 && data.shiftMode.size() <= 60
+        && data.shiftProgress is number && data.shiftProgress >= 0 && data.shiftProgress <= 100
+        && data.workStage is string && data.workStage.size() >= 1 && data.workStage.size() <= 140
+        && data.operatorName is string && data.operatorName.size() >= 1 && data.operatorName.size() <= 100
+        && data.batteryEvPct is number && data.batteryEvPct >= 0 && data.batteryEvPct <= 100
+        && data.batteryLifepo4Pct is number && data.batteryLifepo4Pct >= 0 && data.batteryLifepo4Pct <= 100
+        && data.batteryLifepo4Kwh is number && data.batteryLifepo4Kwh >= 0 && data.batteryLifepo4Kwh <= 1000
+        && data.solarOutputKw is number && data.solarOutputKw >= 0 && data.solarOutputKw <= 200
+        && data.galLoadKw is number && data.galLoadKw >= 0 && data.galLoadKw <= 200
+        && data.emsNetKw is number && data.emsNetKw >= -200 && data.emsNetKw <= 200
+        && data.processedKgShift is number && data.processedKgShift >= 0 && data.processedKgShift <= 100000
+        && data.producedUnitsShift is number && data.producedUnitsShift >= 0 && data.producedUnitsShift <= 100000
+        && data.targetUnitsShift is number && data.targetUnitsShift >= 1 && data.targetUnitsShift <= 100000
+        && data.currentMaterial is string && data.currentMaterial.size() >= 1 && data.currentMaterial.size() <= 120
+        && data.galleryUrls is list && data.galleryUrls.size() <= 6
+        && (data.galleryUrls.size() == 0 || (data.galleryUrls[0] is string && data.galleryUrls[0].size() <= 300))
+        && data.lastTelemetryIso is string && data.lastTelemetryIso.size() <= 40
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWorkReport(data) {
+      return data.keys().hasAll([
+          'unitId', 'unitCode', 'authorId', 'authorName', 'authorRole',
+          'reportType', 'title', 'notes', 'reportedProgress', 'processedKg',
+          'status', 'reviewedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'unitId', 'unitCode', 'authorId', 'authorName', 'authorRole',
+          'reportType', 'title', 'notes', 'reportedProgress', 'processedKg',
+          'status', 'reviewedBy', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.unitId)
+        && data.unitCode is string && data.unitCode.size() >= 2 && data.unitCode.size() <= 24
+        && isValidId(data.authorId)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 120
+        && data.authorRole in ['admin', 'client']
+        && data.reportType in ['progress', 'verification', 'issue', 'approval']
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 140
+        && data.notes is string && data.notes.size() <= 1000
+        && data.reportedProgress is number && data.reportedProgress >= 0 && data.reportedProgress <= 100
+        && data.processedKg is number && data.processedKg >= 0 && data.processedKg <= 100000
+        && data.status in ['pending', 'approved', 'rejected']
+        && data.reviewedBy is string && data.reviewedBy.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll([
+          'sku', 'name', 'category', 'equivalentOf', 'summary', 'priceNetPln',
+          'unit', 'unitsPerPallet', 'areaPerUnitM2', 'weightKg', 'stockQty',
+          'minOrderB2B', 'b2bDiscountPct', 'dimensions', 'fireClass',
+          'recycledContentPct', 'co2SavedKgPerUnit', 'dppCode', 'dppBatch',
+          'dppCert', 'dppOriginUnit', 'imageUrl', 'isActive', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'sku', 'name', 'category', 'equivalentOf', 'summary', 'priceNetPln',
+          'unit', 'unitsPerPallet', 'areaPerUnitM2', 'weightKg', 'stockQty',
+          'minOrderB2B', 'b2bDiscountPct', 'dimensions', 'fireClass',
+          'recycledContentPct', 'co2SavedKgPerUnit', 'dppCode', 'dppBatch',
+          'dppCert', 'dppOriginUnit', 'imageUrl', 'isActive', 'createdAt', 'updatedAt'
+        ])
+        && data.sku is string && data.sku.size() >= 2 && data.sku.size() <= 36 && data.sku.matches('^[A-Z0-9_\\-]+$')
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 140
+        && data.category in ['plyty-budowlane', 'plyty-wykonczeniowe', 'plyty-konstrukcyjne', 'kostka', 'prefabrykaty', 'akcesoria']
+        && data.equivalentOf is string && data.equivalentOf.size() <= 80
+        && data.summary is string && data.summary.size() <= 600
+        && data.priceNetPln is number && data.priceNetPln >= 0 && data.priceNetPln <= 1000000
+        && data.unit in ['szt.', 'm²', 'paleta', 'kpl.', 'm³']
+        && data.unitsPerPallet is number && data.unitsPerPallet >= 1 && data.unitsPerPallet <= 10000
+        && data.areaPerUnitM2 is number && data.areaPerUnitM2 >= 0 && data.areaPerUnitM2 <= 1000
+        && data.weightKg is number && data.weightKg >= 0 && data.weightKg <= 50000
+        && data.stockQty is number && data.stockQty >= 0 && data.stockQty <= 1000000
+        && data.minOrderB2B is number && data.minOrderB2B >= 1 && data.minOrderB2B <= 100000
+        && data.b2bDiscountPct is number && data.b2bDiscountPct >= 0 && data.b2bDiscountPct <= 60
+        && data.dimensions is string && data.dimensions.size() <= 80
+        && data.fireClass is string && data.fireClass.size() <= 32
+        && data.recycledContentPct is number && data.recycledContentPct >= 0 && data.recycledContentPct <= 100
+        && data.co2SavedKgPerUnit is number && data.co2SavedKgPerUnit >= 0 && data.co2SavedKgPerUnit <= 10000
+        && data.dppCode is string && data.dppCode.size() <= 48
+        && data.dppBatch is string && data.dppBatch.size() <= 48
+        && data.dppCert is string && data.dppCert.size() <= 120
+        && data.dppOriginUnit is string && data.dppOriginUnit.size() <= 40
+        && data.imageUrl is string && data.imageUrl.size() <= 300
+        && data.isActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+          'orderNumber', 'userId', 'customerType', 'customerName', 'customerEmail',
+          'companyName', 'nip', 'deliveryAddress', 'deliveryCity', 'deliveryPostal',
+          'notes', 'itemsCount', 'subtotalNetPln', 'discountPln', 'vatPln',
+          'totalGrossPln', 'totalWeightKg', 'totalCo2SavedKg', 'status',
+          'assignedUnitCode', 'items', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'orderNumber', 'userId', 'customerType', 'customerName', 'customerEmail',
+          'companyName', 'nip', 'deliveryAddress', 'deliveryCity', 'deliveryPostal',
+          'notes', 'itemsCount', 'subtotalNetPln', 'discountPln', 'vatPln',
+          'totalGrossPln', 'totalWeightKg', 'totalCo2SavedKg', 'status',
+          'assignedUnitCode', 'items', 'createdAt', 'updatedAt'
+        ])
+        && data.orderNumber is string && data.orderNumber.size() >= 3 && data.orderNumber.size() <= 36
+        && isValidId(data.userId)
+        && data.customerType in ['b2b', 'client']
+        && data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 120
+        && data.customerEmail is string && data.customerEmail.size() >= 3 && data.customerEmail.size() <= 200
+        && data.companyName is string && data.companyName.size() <= 160
+        && data.nip is string && data.nip.size() <= 24
+        && data.deliveryAddress is string && data.deliveryAddress.size() >= 3 && data.deliveryAddress.size() <= 200
+        && data.deliveryCity is string && data.deliveryCity.size() >= 2 && data.deliveryCity.size() <= 80
+        && data.deliveryPostal is string && data.deliveryPostal.size() <= 16
+        && data.notes is string && data.notes.size() <= 600
+        && data.itemsCount is number && data.itemsCount >= 1 && data.itemsCount <= 100000
+        && data.subtotalNetPln is number && data.subtotalNetPln >= 0 && data.subtotalNetPln <= 100000000
+        && data.discountPln is number && data.discountPln >= 0 && data.discountPln <= 100000000
+        && data.vatPln is number && data.vatPln >= 0 && data.vatPln <= 100000000
+        && data.totalGrossPln is number && data.totalGrossPln >= 0 && data.totalGrossPln <= 100000000
+        && data.totalWeightKg is number && data.totalWeightKg >= 0 && data.totalWeightKg <= 10000000
+        && data.totalCo2SavedKg is number && data.totalCo2SavedKg >= 0 && data.totalCo2SavedKg <= 10000000
+        && data.status in ['new', 'confirmed', 'in_production', 'shipped', 'delivered', 'cancelled']
+        && data.assignedUnitCode is string && data.assignedUnitCode.size() <= 24
+        && data.items is list && data.items.size() >= 1 && data.items.size() <= 25
+        && data.items[0] is map
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidApiConnector(data) {
+      return data.keys().hasAll([
+          'name', 'sourceType', 'endpointUrl', 'authType', 'authHeaderName',
+          'mode', 'pollIntervalSec', 'isEnabled', 'lastSyncIso', 'lastSyncStatus',
+          'lastSyncMessage', 'mappingNotes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'name', 'sourceType', 'endpointUrl', 'authType', 'authHeaderName',
+          'mode', 'pollIntervalSec', 'isEnabled', 'lastSyncIso', 'lastSyncStatus',
+          'lastSyncMessage', 'mappingNotes', 'createdAt', 'updatedAt'
+        ])
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && data.sourceType in ['telemetry', 'schedule', 'work_status', 'erp']
+        && data.endpointUrl is string && data.endpointUrl.size() <= 300
+        && data.authType in ['none', 'bearer_proxy', 'api_key_proxy']
+        && data.authHeaderName is string && data.authHeaderName.size() <= 64
+        && data.mode in ['demo', 'live']
+        && data.pollIntervalSec is number && data.pollIntervalSec >= 5 && data.pollIntervalSec <= 86400
+        && data.isEnabled is bool
+        && data.lastSyncIso is string && data.lastSyncIso.size() <= 40
+        && data.lastSyncStatus in ['ok', 'demo', 'error']
+        && data.lastSyncMessage is string && data.lastSyncMessage.size() <= 240
+        && data.mappingNotes is string && data.mappingNotes.size() <= 400
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOperationalLog(data) {
+      return data.keys().hasAll([
+          'actorId', 'actorEmail', 'actorRole', 'category', 'action', 'targetId', 'details', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'actorId', 'actorEmail', 'actorRole', 'category', 'action', 'targetId', 'details', 'createdAt'
+        ])
+        && isValidId(data.actorId)
+        && data.actorEmail is string && data.actorEmail.size() <= 200
+        && data.actorRole in ['admin', 'client']
+        && data.category in ['fleet', 'marketplace', 'order', 'user', 'api', 'verification']
+        && data.action is string && data.action.size() >= 2 && data.action.size() <= 120
+        && data.targetId is string && data.targetId.size() <= 128
+        && data.details is string && data.details.size() <= 400
+        && data.createdAt is timestamp;
+    }
+
+    // 1. User profiles (PII isolated)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isSignedIn() && (isAdmin() || resource.data.uid == request.auth.uid);
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (isOwner(userId)
+              && incoming().email == request.auth.token.email
+              && incoming().role == 'client'
+              && incoming().status == 'active')
+        );
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'companyName', 'nip', 'phone', 'role', 'status', 'updatedAt']))
+          || (isOwner(userId)
+              && incoming().role == existing().role
+              && incoming().status == existing().status
+              && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'companyName', 'nip', 'phone', 'updatedAt']))
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // 2. Trusted admin registry
+    match /admins/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isValidAdminRecord(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time
+        && isAdmin();
+      allow update: if false;
+      allow delete: if isValidId(userId) && isAdmin() && userId != request.auth.uid;
+    }
+
+    // 3. Mobile fleet units (public pins visible on live map, internal admin-only)
+    match /fleetUnits/{unitId} {
+      allow get: if isValidId(unitId) && (
+        existing().visibility == 'public'
+        || (isSignedIn() && (existing().visibility == 'client' || existing().assignedClientId == request.auth.uid || isAdmin()))
+      );
+      allow list: if (
+        resource.data.visibility == 'public'
+        || (isSignedIn() && (resource.data.visibility == 'client' || resource.data.assignedClientId == request.auth.uid || isAdmin()))
+      );
+      allow create: if isValidId(unitId)
+        && isValidFleetUnit(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(unitId)
+        && isValidFleetUnit(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'code', 'name', 'vehicleModel', 'trailerSpec', 'status', 'visibility',
+          'assignedClientId', 'city', 'region', 'siteName', 'lat', 'lng',
+          'shiftMode', 'shiftProgress', 'workStage', 'operatorName',
+          'batteryEvPct', 'batteryLifepo4Pct', 'batteryLifepo4Kwh',
+          'solarOutputKw', 'galLoadKw', 'emsNetKw', 'processedKgShift',
+          'producedUnitsShift', 'targetUnitsShift', 'currentMaterial',
+          'galleryUrls', 'lastTelemetryIso', 'updatedAt'
+        ]);
+      allow delete: if isValidId(unitId) && isAdmin();
+    }
+
+    // 4. Field work progress & verification reports
+    match /workReports/{reportId} {
+      allow get: if isSignedIn() && isValidId(reportId) && (existing().authorId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.authorId == request.auth.uid || isAdmin());
+      allow create: if isVerified()
+        && isValidId(reportId)
+        && isValidWorkReport(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/fleetUnits/$(incoming().unitId))
+        && (
+          isAdmin()
+          || (incoming().status == 'pending' && incoming().authorRole == 'client' && incoming().reviewedBy == '')
+        );
+      allow update: if isVerified()
+        && isValidId(reportId)
+        && isValidWorkReport(incoming())
+        && incoming().authorId == existing().authorId
+        && incoming().unitId == existing().unitId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewedBy', 'notes', 'reportedProgress', 'processedKg', 'updatedAt']))
+          || (existing().authorId == request.auth.uid
+              && existing().status == 'pending'
+              && incoming().status == 'pending'
+              && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'notes', 'reportedProgress', 'processedKg', 'updatedAt']))
+        );
+      allow delete: if isValidId(reportId) && isAdmin();
+    }
+
+    // 5. Marketplace products & DPP records
+    match /products/{productId} {
+      allow get: if isValidId(productId) && (existing().isActive == true || isAdmin());
+      allow list: if resource.data.isActive == true || isAdmin();
+      allow create: if isValidId(productId)
+        && isValidProduct(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(productId)
+        && isValidProduct(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'sku', 'name', 'category', 'equivalentOf', 'summary', 'priceNetPln',
+          'unit', 'unitsPerPallet', 'areaPerUnitM2', 'weightKg', 'stockQty',
+          'minOrderB2B', 'b2bDiscountPct', 'dimensions', 'fireClass',
+          'recycledContentPct', 'co2SavedKgPerUnit', 'dppCode', 'dppBatch',
+          'dppCert', 'dppOriginUnit', 'imageUrl', 'isActive', 'updatedAt'
+        ]);
+      allow delete: if isValidId(productId) && isAdmin();
+    }
+
+    // 6. Marketplace orders (B2B & Client, PII protected)
+    match /orders/{orderId} {
+      allow get: if isSignedIn() && isValidId(orderId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isVerified()
+        && isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (isAdmin() || incoming().status == 'new');
+      allow update: if isVerified()
+        && isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().userId == existing().userId
+        && incoming().orderNumber == existing().orderNumber
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'assignedUnitCode', 'notes', 'updatedAt']))
+          || (existing().userId == request.auth.uid
+              && existing().status == 'new'
+              && incoming().status == 'cancelled'
+              && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+        );
+      allow delete: if isValidId(orderId) && isAdmin();
+    }
+
+    // 7. External API connectors (Admin only)
+    match /apiConnectors/{connectorId} {
+      allow get: if isValidId(connectorId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(connectorId)
+        && isValidApiConnector(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(connectorId)
+        && isValidApiConnector(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'sourceType', 'endpointUrl', 'authType', 'authHeaderName',
+          'mode', 'pollIntervalSec', 'isEnabled', 'lastSyncIso', 'lastSyncStatus',
+          'lastSyncMessage', 'mappingNotes', 'updatedAt'
+        ]);
+      allow delete: if isValidId(connectorId) && isAdmin();
+    }
+
+    // 8. Operational audit logs (Admin read, verified append-only)
+    match /operationalLogs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isVerified()
+        && isValidId(logId)
+        && isValidOperationalLog(incoming())
+        && incoming().actorId == request.auth.uid
+        && incoming().createdAt == request.time
+        && (isAdmin() || incoming().actorRole == 'client');
+      allow update: if false;
+      allow delete: if isValidId(logId) && isAdmin();
+    }
+  }
+}
