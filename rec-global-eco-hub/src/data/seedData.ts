@@ -8,12 +8,12 @@ import type {
   WorkReport,
 } from '../types';
 
-export const IMG_FLEET_UNIT = '/src/assets/images/fleet_f150_mobile_unit_1796556514886.jpg';
-export const IMG_TRAILER_EMS = '/src/assets/images/trailer_gal_ems_interior_1796556515073.jpg';
-export const IMG_ECO_BOARD = '/src/assets/images/material_eco_board_gk_1796556517416.jpg';
-export const IMG_PREFAB_PAVER = '/src/assets/images/material_prefab_paver_1796556517918.jpg';
-export const IMG_MODULAR_PANEL = '/src/assets/images/material_modular_panel_1796556518290.jpg';
-export const IMG_MOUNTING_KIT = '/src/assets/images/material_mounting_kit_1796556519349.jpg';
+export const IMG_FLEET_UNIT = '/src./assets/images/fleet_f150_mobile_unit_1796556514886.jpg';
+export const IMG_TRAILER_EMS = '/src./assets/images/trailer_gal_ems_interior_1796556515073.jpg';
+export const IMG_ECO_BOARD = '/src./assets/images/material_eco_board_gk_1796556517416.jpg';
+export const IMG_PREFAB_PAVER = '/src./assets/images/material_prefab_paver_1796556517918.jpg';
+export const IMG_MODULAR_PANEL = '/src./assets/images/material_modular_panel_1796556518290.jpg';
+export const IMG_MOUNTING_KIT = '/src./assets/images/material_mounting_kit_1796556519349.jpg';
 
 export const SEED_FLEET_UNITS: FleetUnit[] = [
   {

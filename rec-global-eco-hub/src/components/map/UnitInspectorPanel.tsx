@@ -81,7 +81,7 @@ export function UnitInspectorPanel({
     [workReports, unit.id, unit.code],
   );
 
-  const gallery = unit.galleryUrls.length > 0 ? unit.galleryUrls : ['/src/assets/images/fleet_f150_mobile_unit_1796556514886.jpg'];
+  const gallery = unit.galleryUrls.length > 0 ? unit.galleryUrls : ['/src./assets/images/fleet_f150_mobile_unit_1796556514886.jpg'];
   const currentPhoto = gallery[photoIdx % gallery.length];
   const primaryConnector = apiConnectors[0];
 
