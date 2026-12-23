@@ -6,7 +6,7 @@ interface LoginScreenProps {
   lang: 'pl' | 'en';
 }
 
-const LOGIN_ARTWORK_URL = '/assets/aistudio/Gemini_Generated_Image_4_aa975e02.jpeg';
+const LOGIN_ARTWORK_URL = './assets/aistudio/Gemini_Generated_Image_4_aa975e02.jpeg';
 
 export function LoginScreen({
   onGuestEnter,

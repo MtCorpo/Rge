@@ -61,7 +61,7 @@ export function clampNum(val: number, min: number, max: number): number {
 
 export function safeUrl(url: string): string {
   const trimmed = url.trim();
-  if (trimmed.startsWith('/src/assets/')) return trimmed;
+  if (trimmed.startsWith('/src./assets/')) return trimmed;
   try {
     const parsed = new URL(trimmed);
     if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
